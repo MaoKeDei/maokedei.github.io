@@ -562,9 +562,10 @@ function renderNow(){
     const msg = /40[13]|429/.test(err) ? 'GitHub 公开接口限流了（每小时有额度），稍后会自动重试。' : '接口暂时不可用（'+esc(err)+'），稍后会自动重试。';
     box.innerHTML='<div class="empty">'+msg+'</div>'; return; }
   if(staleAt) sub.textContent='缓存于 '+clock(new Date(staleAt).toISOString());
-  const run = runs.find(r=>r.status==='in_progress'||r.status==='queued');
+  const live = runs.filter(r=>r.status==='in_progress'||r.status==='queued');
+  const run = live.find(r=>/release/i.test(r.name||'')) || live[0];
   if(!run){
-    const last=runs[0];
+    const last = runs.find(r=>/release/i.test(r.name||'')) || runs[0];
     sub.textContent = last ? ('空闲 · 上次 '+clock(last.run_started_at||last.created_at)) : '空闲';
     box.innerHTML = last ? renderGraph(last) + '<div class="note">当前没有正在运行的构建，上面展示的是最近一次。</div>'
                          : '<div class="empty">暂无构建记录</div>';
