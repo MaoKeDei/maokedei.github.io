@@ -143,6 +143,17 @@ footer{text-align:center;font-size:10.5px;color:var(--muted2);padding:0 0 30px;l
   .flow{grid-template-columns:214px minmax(0,1fr);gap:30px}
 }
 @media (max-width:760px){
+  .dag{flex-direction:column;align-items:stretch;width:100%!important;max-width:100%!important;box-sizing:border-box;gap:9px;padding:2px 0}
+  .dag .col{width:100%;gap:9px}
+  .job{width:100%!important}
+  .rootcard{width:100%!important}
+  .dagwrap{overflow:visible}
+  .dag-hint{display:none!important}
+  .job{width:150px;padding:8px 9px;gap:7px}
+  .job .jn{font-size:11.5px}
+  .job .jd{font-size:10px}
+  .rootcard{width:140px;padding:9px}
+  .dag{gap:15px}
   .top{padding:11px 0;gap:9px}
   .logo{width:33px;height:33px;border-radius:10px;font-size:16px}
   .brand h1{font-size:15.5px}
@@ -176,6 +187,46 @@ footer{text-align:center;font-size:10.5px;color:var(--muted2);padding:0 0 30px;l
   .container{width:91%}
   .hwho img{width:20px;height:20px}
 }
+
+/* --- GitHub 风格流水线 DAG --- */
+.dagwrap{margin-top:2px;overflow-x:auto;position:relative;overflow-y:hidden;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
+.dagwrap::-webkit-scrollbar{height:6px}
+.dagwrap::-webkit-scrollbar-thumb{background:#efd0d6;border-radius:6px}
+.dag{position:relative;display:flex;align-items:center;gap:12px;min-height:86px;width:max-content;padding:8px 4px}
+.dag .edges{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.dag .col{display:flex;flex-direction:column;gap:12px;justify-content:center;flex:none}
+.job{position:relative;z-index:2;width:166px;display:flex;align-items:center;gap:9px;
+ background:#fff;border:1px solid var(--line2);border-radius:12px;padding:9px 11px;
+ box-shadow:0 4px 12px rgba(200,130,145,.09);cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s}
+.job:hover{border-color:var(--pink2);box-shadow:0 7px 18px rgba(200,130,145,.16);transform:translateY(-1px)}
+.job.sel{border-color:var(--pink2);background:var(--pink-bg)}
+.job .ic{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;line-height:1;border:1px solid transparent}
+.job .ic.ok{background:var(--green-bg);border-color:var(--green-line);color:var(--green)}
+.job .ic.bad{background:var(--red-bg);border-color:var(--red-line);color:var(--red)}
+.job .ic.now{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber);animation:pulse 1.6s infinite}
+.job .ic.wait{background:#fbf6f7;border-color:var(--line);color:var(--muted2)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.job .jn{font-size:11.5px;line-height:1.38;color:var(--ink);font-weight:600;flex:1;min-width:0;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.job .jd{font-size:10px;color:var(--muted2);flex:none;font-variant-numeric:tabular-nums}
+.rootcard{width:158px;flex:none;border:1px solid var(--line2);border-radius:12px;background:linear-gradient(160deg,#fff,#fff8fa);padding:10px 11px;z-index:2;position:relative}
+.rootcard .rwho{display:flex;align-items:center;gap:8px}
+.rootcard .rwho img{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1px solid var(--line2)}
+.rootcard .rwho .rn{font-size:12px;font-weight:700;color:var(--rose-ink)}
+.rootcard .rmsg{font-size:11px;color:var(--muted);line-height:1.5;margin-top:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rootcard .rfoot{display:flex;gap:7px;font-size:10px;color:var(--muted2);margin-top:6px;font-variant-numeric:tabular-nums}
+.dag-hint{display:none;font-size:11px;color:var(--muted2);padding:0 2px 0;margin-top:-4px}
+.dag-hint.show{display:block}
+.steps-panel{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px}
+.steps-panel .sp-h{font-size:11.5px;color:var(--muted);margin-bottom:7px}
+.steps-panel .sp-h b{color:var(--rose-ink)}
+.steps-panel .sp-list{display:flex;flex-wrap:wrap;gap:6px}
+.sp{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 9px;border-radius:999px;
+ border:1px solid var(--line2);background:var(--pink-bg);color:var(--ink2);max-width:100%}
+.sp.ok{border-color:var(--green-line);background:var(--green-bg);color:var(--green)}
+.sp.bad{border-color:var(--red-line);background:var(--red-bg);color:var(--red)}
+.sp.now{border-color:var(--amber-line);background:var(--amber-bg);color:var(--amber)}
+.sp .st{font-size:9.5px;color:var(--muted2)}
 </style>
 </head>
 <body>
@@ -340,40 +391,170 @@ function stepDone(job){
   return t? Math.round(s/t*100) : 0;
 }
 
+
+const CANON = [
+  { id:'preflight', test:/preflight/i },
+  { id:'build',     test:/^build\s*\(/i },
+  { id:'web',       test:/package web demo/i },
+  { id:'verify',    test:/verify and publish/i },
+  { id:'notify',    test:/notify update server/i },
+  { id:'cnb',       test:/mirror release to cnb/i },
+  { id:'r2',        test:/publish to camzy cloud/i },
+  { id:'qq',        test:/notify qq/i },
+];
+const NEEDS = {
+  preflight: [],
+  build:    ['preflight'],
+  web:      ['preflight'],
+  verify:   ['build','web'],
+  notify:   ['verify'],
+  cnb:      ['verify'],
+  r2:       ['verify'],
+  qq:       ['verify','notify'],
+};
+function canonOf(name){ const k=CANON.find(c=>c.test.test(name||'')); return k?k.id:null; }
+
+function jobState(j){
+  if(j.status==='completed') return j.conclusion==='success'?'ok':(j.conclusion==='skipped'?'wait':'bad');
+  if(j.status==='in_progress') return 'now';
+  return 'wait';
+}
+function iconOf(st){ return st==='ok'?'✓':st==='bad'?'×':st==='now'?'◐':'○'; }
+
 function renderGraph(run){
   const a = actorOf(run);
-  const ava = a.avatar ? '<img class="ava" src="'+esc(a.avatar)+'" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ava"></span>';
-  let h='<div class="flow" id="flow"><svg class="edges" id="edges"></svg>';
-  h+='<div class="root">';
-  h+='<div class="who">'+ava+'<div><div class="nm">'+esc(a.name)+'</div><div class="ev">'+(run.event==='push'?'推送触发':'手动 / '+esc(run.event))+(a.login?' · @'+esc(a.login):'')+'</div></div></div>';
-  h+='<div class="msg">'+esc(a.msg||'(无提交信息)')+'</div>';
-  h+='<div class="foot"><span class="sha">'+esc((run.head_sha||'').slice(0,7))+'</span><span>'+clock(a.time)+'</span><span>'+ago(a.time)+'</span></div>';
-  h+='</div><div class="branches">';
-  if(!jobs.length){
-    h+='<div class="node"><div class="head"><span class="nm">'+esc(run.name)+'</span>'+pill(run.status,run.conclusion)+'<span class="dur">'+(run.status==='queued'?'排队中':dur(since(run.run_started_at||run.created_at)))+'</span></div>';
-    h+='<div class="chain"><span class="cs now"><span class="tx">等待 job 分配…</span></span></div></div>';
+  const ava = a.avatar ? '<img src="'+esc(a.avatar)+'" alt="" loading="lazy" referrerpolicy="no-referrer">' : '';
+  // 计算依赖与层级
+  const nodes = jobs.map((j,idx)=>({j, idx, id:canonOf(j.name)}));
+  const byId = {};
+  nodes.forEach(n=>{ if(n.id && !byId[n.id]) byId[n.id]=n; });
+  let depth = 0;
+  const depths = new Map();
+  function d(n, guard){
+    if(depths.has(n.idx)) return depths.get(n.idx);
+    const need = (NEEDS[n.id]||[]).map(k=>byId[k]).filter(Boolean);
+    let v = 0;
+    if(need.length) v = 1 + Math.max(...need.map(m=> d(m, (guard||0)+1)));
+    depths.set(n.idx, v); return v;
   }
-  jobs.forEach(job=>{
-    const jd = job.started_at ? (job.completed_at ? new Date(job.completed_at)-new Date(job.started_at) : since(job.started_at)) : 0;
-    h+='<div class="node"><div class="head"><span class="nm">'+esc(job.name)+'</span>'+pill(job.status,job.conclusion)+'<span class="dur">'+(job.started_at?dur(jd):'排队')+'</span></div>';
-    if(job.steps&&job.steps.length){
-      h+='<div class="chain">';
-      job.steps.forEach(s=>{
-        let cls='', mark='';
-        if(s.status==='completed'){ cls = s.conclusion==='success'?'ok':'bad'; mark = s.conclusion==='success'?'':'× '; }
-        else if(s.status==='in_progress'){ cls='now'; }
-        let t='';
-        if(s.started_at&&s.completed_at) t=dur(new Date(s.completed_at)-new Date(s.started_at));
-        else if(s.started_at&&s.status==='in_progress') t=dur(since(s.started_at));
-        h+='<span class="cs '+cls+'"><span class="tx">'+mark+esc(s.name)+'</span><span class="t">'+t+'</span></span>';
-      });
-      h+='</div>';
+  nodes.forEach(n=>{ depth = Math.max(depth, d(n, 0)); });
+  const cols = [];
+  nodes.forEach(n=>{ const k=depths.get(n.idx)||0; (cols[k]=cols[k]||[]).push(n); });
+  // 边：canon 依赖 + 兜底（无法识别的 job 挂到最后一层前一列）
+  window.__dagEdges = [];
+  nodes.forEach(n=>{
+    const dep = (NEEDS[n.id]||[]).map(k=>byId[k]).filter(Boolean);
+    dep.forEach(m=> window.__dagEdges.push([m.idx, n.idx]));
+    if(!dep.length && n.id!=='preflight' && (depths.get(n.idx)||0)>0){
+      const prev = cols[(depths.get(n.idx)||0)-1];
+      if(prev && prev.length) window.__dagEdges.push([prev[0].idx, n.idx]);
     }
-    h+='</div>';
   });
-  h+='</div></div>';
+
+  let h='<div class="dagwrap"><div class="dag" id="dag"><svg class="edges" id="edges"></svg>';
+  // 提交卡片
+  h+='<div class="rootcard" id="dag-root"><div class="rwho">'+ava+'<span class="rn">'+esc(a.name)+'</span></div>'+
+     '<div class="rmsg">'+esc(a.msg||'(无提交信息)')+'</div>'+
+     '<div class="rfoot"><span>'+esc((run.head_sha||'').slice(0,7))+'</span><span>'+clock(a.time)+'</span></div></div>';
+  if(!nodes.length){
+    h+='<div class="col"><div class="job"><span class="ic now">◐</span><span class="jn">'+esc(run.name)+' · 等待 job 分配</span><span class="jd">'+(run.status==='queued'?'排队':'—')+'</span></div></div>';
+    h+='</div></div>';
+    return h;
+  }
+  for(let c=0;c<=depth;c++){
+    h+='<div class="col">';
+    (cols[c]||[]).forEach(n=>{
+      const st=jobState(n.j);
+      const jd = n.j.started_at ? (n.j.completed_at ? new Date(n.j.completed_at)-new Date(n.j.started_at) : since(n.j.started_at)) : null;
+      h+='<div class="job" data-idx="'+n.idx+'" data-st="'+st+'"><span class="ic '+st+'">'+iconOf(st)+'</span>'+
+         '<span class="jn" title="'+esc(n.j.name)+'">'+esc(n.j.name)+'</span>'+
+         '<span class="jd">'+(jd!=null?dur(jd):'—')+'</span></div>';
+    });
+    h+='</div>';
+  }
+  h+='</div></div><div class="dag-hint" id="dag-hint">左右滑动查看完整链路 →</div><div id="steps-panel"></div>';
   return h;
 }
+
+function drawEdges(){
+  const dag=$('dag'), svg=$('edges');
+  if(!dag||!svg) return;
+  const box=dag.getBoundingClientRect();
+  if(!box.width) return;
+  svg.setAttribute('viewBox','0 0 '+Math.round(box.width)+' '+Math.round(box.height));
+  svg.setAttribute('width',Math.round(box.width)); svg.setAttribute('height',Math.round(box.height));
+  const root=$('dag-root');
+  const vertical = dag.classList.contains('v') || (window.matchMedia && window.matchMedia('(max-width:760px)').matches);
+  const el = (idx)=>dag.querySelector('.job[data-idx="'+idx+'"]');
+  const edges = window.__dagEdges||[];
+  let d=''; const ST='stroke="#d9bfc6" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+  const rr=6; // 圆角
+  function pathV(x1,y1,x2,y2){
+    if(Math.abs(x1-x2)<1.5) return 'M'+x1+' '+y1+' L'+x2+' '+y2;
+    const my=(y1+y2)/2, dir=x2>x1?1:-1;
+    return 'M'+x1+' '+y1+' L'+x1+' '+(my-rr)+' Q'+x1+' '+my+' '+(x1+dir*rr)+' '+my+
+           ' L'+(x2-dir*rr)+' '+my+' Q'+x2+' '+my+' '+x2+' '+(my+rr)+' L'+x2+' '+y2;
+  }
+  function path(x1,y1,x2,y2){
+    if(Math.abs(y2-y1)<1.5) return 'M'+x1+' '+y1+' L'+x2+' '+y2;
+    const mx=(x1+x2)/2, dir=y2>y1?1:-1;
+    return 'M'+x1+' '+y1+' L'+(mx-rr)+' '+y1+
+      ' Q'+(mx)+' '+y1+' '+mx+' '+(y1+dir*rr)+
+      ' L'+mx+' '+(y2-dir*rr)+
+      ' Q'+mx+' '+y2+' '+(mx+rr)+' '+y2+
+      ' L'+x2+' '+y2;
+  }
+  if(root){
+    const R=root.getBoundingClientRect();
+    let x1=R.right-box.left, y1=R.top-box.top+R.height/2;
+    if(vertical){ x1=R.left-box.left+R.width/2; y1=R.bottom-box.top; }
+    d+='<circle cx="'+x1+'" cy="'+y1+'" r="3" fill="#d9bfc6"></circle>';
+    dag.querySelectorAll('.job').forEach(j=>{
+      const noIn=(window.__dagEdges||[]).every(e=>e[1]!==+j.dataset.idx);
+      if(!noIn) return;
+      const r=j.getBoundingClientRect();
+      const x2 = vertical ? r.left-box.left+r.width/2 : r.left-box.left;
+      const y2 = vertical ? r.top-box.top            : r.top-box.top+r.height/2;
+      d+='<path '+ST+' d="'+((vertical?pathV:path)(x1,y1,x2,y2))+'"></path>';
+    });
+
+  }
+  edges.forEach(([f,t])=>{
+    const A=el(f), B=el(t);
+    if(!A||!B) return;
+    const r1=A.getBoundingClientRect(), r2=B.getBoundingClientRect();
+    let x1=r1.right-box.left, y1=r1.top-box.top+r1.height/2;
+    let x2=r2.left-box.left,  y2=r2.top-box.top+r2.height/2;
+    if(vertical){ x1=r1.left-box.left+r1.width/2; y1=r1.bottom-box.top; x2=r2.left-box.left+r2.width/2; y2=r2.top-box.top; }
+    d+='<path '+ST+' d="'+((vertical?pathV:path)(x1,y1,x2,y2))+'"></path>';
+    d+='<circle cx="'+x1+'" cy="'+y1+'" r="2.6" fill="#d9bfc6"></circle>';
+  });
+  svg.innerHTML=d;
+  const wrap=dag.parentElement; if(wrap){ const hint=$('dag-hint'); if(hint) hint.classList.toggle('show', dag.scrollWidth>wrap.clientWidth+2); }
+}
+
+function showSteps(idx){
+  const box=$('steps-panel'); if(!box) return;
+  const j=jobs[idx]; if(!j){ box.innerHTML=''; return; }
+  [...document.querySelectorAll('.job')].forEach(el=>el.classList.toggle('sel', +el.dataset.idx===idx));
+  let h='<div class="steps-panel"><div class="sp-h"><b>'+esc(j.name)+'</b> · 步骤 '+(j.steps?j.steps.length:0)+' 个</div><div class="sp-list">';
+  (j.steps||[]).forEach(s=>{
+    let cls='', st='';
+    if(s.status==='completed'){ cls = s.conclusion==='success'?'ok':'bad'; st = s.conclusion==='skipped'?'跳过':(s.conclusion==='success'?'完成':'失败'); }
+    else if(s.status==='in_progress'){ cls='now'; st='进行中'; }
+    if(cls==='') return;
+    h+='<span class="sp '+cls+'">'+esc(s.name)+(st?'<span class="st">'+st+'</span>':'')+'</span>';
+  });
+  h+='</div></div>';
+  box.innerHTML=h;
+}
+
+document.addEventListener('click', (ev)=>{
+  const jobEl = ev.target.closest ? ev.target.closest('.job') : null;
+  if(!jobEl || !jobEl.dataset.idx) return;
+  showSteps(+jobEl.dataset.idx);
+});
+
 
 function renderNow(){
   const box=$('now'), sub=$('now-sub');
@@ -383,10 +564,11 @@ function renderNow(){
   if(staleAt) sub.textContent='缓存于 '+clock(new Date(staleAt).toISOString());
   const run = runs.find(r=>r.status==='in_progress'||r.status==='queued');
   if(!run){
-    sub.textContent='空闲'; const last=runs[0];
-    if(last){ sub.textContent='空闲 · 上次 '+clock(last.run_started_at||last.created_at); }
+    const last=runs[0];
+    sub.textContent = last ? ('空闲 · 上次 '+clock(last.run_started_at||last.created_at)) : '空闲';
     box.innerHTML = last ? renderGraph(last) + '<div class="note">当前没有正在运行的构建，上面展示的是最近一次。</div>'
                          : '<div class="empty">暂无构建记录</div>';
+    requestAnimationFrame(drawEdges);
     return;
   }
   const e=estimate(run);
@@ -399,25 +581,8 @@ function renderNow(){
   h += '<div><div class="k">接口配额</div><div class="v mono">'+(quota||'—')+'</div><div class="h">每小时 60 次</div></div>';
   h += '</div>';
   box.innerHTML=h;
-  drawEdges();
-}
-
-function drawEdges(){
-  const flow=$('flow'), svg=$('edges');
-  if(!flow||!svg) return;
-  if(flow.clientWidth < 700){ svg.innerHTML=''; return; }
-  const box=flow.getBoundingClientRect();
-  const root=flow.querySelector('.root').getBoundingClientRect();
-  svg.setAttribute('viewBox','0 0 '+Math.round(box.width)+' '+Math.round(box.height));
-  svg.setAttribute('width',Math.round(box.width)); svg.setAttribute('height',Math.round(box.height));
-  const x1=root.right-box.left, y1=root.top-box.top+root.height/2;
-  let paths='';
-  [...flow.querySelectorAll('.node')].forEach(n=>{
-    const r=n.getBoundingClientRect();
-    const x2=r.left-box.left, y2=r.top-box.top+r.height/2, mx=(x1+x2)/2;
-    paths += '<path d="M'+x1+' '+y1+' C '+mx+' '+y1+', '+mx+' '+y2+', '+x2+' '+y2+'"></path>';
-  });
-  svg.innerHTML = paths + '<circle cx="'+x1+'" cy="'+y1+'" r="3.2"></circle>';
+  requestAnimationFrame(drawEdges);
+  setTimeout(drawEdges, 260);
 }
 
 function renderHist(){
